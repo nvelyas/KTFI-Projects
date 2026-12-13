@@ -1,27 +1,17 @@
 // ==UserScript==
 // @name         KTFI - Reserve 01
 // @namespace    KTFI-Reserve-01
-// @version      1.0.1
-// @description  Reserved for a future KTFI program; currently inactive.
-// @match        http://45.132.172.161:3006/*
-// @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-01.user.js
-// @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-01.user.js
-// @grant        none
-// ==/UserScript==
-
-(function () {
-    'use strict';
-    // Reserved: no operation.
-})();
-// ==UserScript==
-// @name         ثبت تکی/گروهی شناسه مودیان
-// @version      6.2
+// @version      1.0.2
 // @description  ثبت خودکار شناسه‌ها در کیسان از داخل iMaster؛ ورودی از فایل اکسل یا به‌صورت دستی
 // @bound-url    http://45.132.172.161:3006/#/
 // @match        http://45.132.172.161:3006/*
 // @match        https://app.mizeonline.ir/*
 // @run-at       document-start
 // @noframes
+// @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-01.user.js
+// @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-01.user.js
+// @connect      raw.githubusercontent.com
+// @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_addValueChangeListener
@@ -29,6 +19,33 @@
 // ==/UserScript==
 (() => {
 'use strict';
+
+/* Central availability control: fail closed; no application boot until allowed. */
+const CONTROL_URL = 'https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-01.config.json';
+let controlState = null, controlPending = null, controlReloading = false;
+function readControl() {
+  if (controlPending) return controlPending;
+  controlPending = new Promise(resolve => {
+    try {
+      GM_xmlhttpRequest({ method: 'GET', url: CONTROL_URL + '?_=' + Date.now(),
+        anonymous: true, timeout: 8000, headers: { 'Cache-Control': 'no-cache' },
+        onload: r => { try { resolve(r.status === 200 && JSON.parse(r.responseText).enabled === true); } catch (_) { resolve(false); } },
+        onerror: () => resolve(false), ontimeout: () => resolve(false), onabort: () => resolve(false) });
+    } catch (_) { resolve(false); }
+  }).finally(() => { controlPending = null; });
+  return controlPending;
+}
+async function refreshControl() {
+  const allowed = await readControl();
+  const previous = controlState;
+  controlState = allowed;
+  if (previous !== null && previous !== allowed && !controlReloading) {
+    controlReloading = true;
+    location.reload();
+  }
+  return allowed && !controlReloading;
+}
+
 
 /*   autoStartOnImport: با true، بلافاصله پس از خواندن فایل اکسل ثبت شروع می‌شود. */
 const CFG = { autoStartOnImport: true };
@@ -792,6 +809,7 @@ function initReg() {
     err_add_btn: 'دکمه «افزودن» پیدا نشد',
     err_unknown: 'نتیجه ثبت مشخص نشد؛ وضعیت را در کیسان بررسی کنید',
     err_prev: 'کادر قبلی بسته نشد',
+    err_disabled: 'برنامه موقتاً غیرفعال است',
     err_exc: 'خطای غیرمنتظره'
   };
   const STEPT = {
@@ -1546,6 +1564,7 @@ function initK() {
   }
 
   function rclick(el) {
+    if (controlState !== true || controlReloading) throw new Error('Program disabled');
     try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
     ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(t => {
       const C = (t.startsWith('pointer') && window.PointerEvent) ? PointerEvent : MouseEvent;
@@ -1554,6 +1573,7 @@ function initK() {
   }
 
   function fill(el, v) {
+    if (controlState !== true || controlReloading) throw new Error('Program disabled');
     try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
     el.focus();
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
@@ -1728,6 +1748,7 @@ function initK() {
     const description = commercialField(dd);
     if (!description || !description.value || description.value !== cleanCommercialDescription(description.value)) return Rn(0, 'err_desc_clean');
 
+    if (!(await refreshControl())) return Rn(0, 'err_disabled');
     step(id, 'submit');
     const old = new Set($$(document, SNACK));
     const fresh = () => { const s = $$(document, SNACK).find(s => !old.has(s) && norm(s.textContent)); return s ? norm(s.textContent) : ''; };
@@ -1759,6 +1780,7 @@ function initK() {
   }
 
   async function startJob(ids) {
+    if (!(await refreshControl())) return;
     running = true; stopFlag = false;
     let started = false;
     try {
@@ -1819,6 +1841,13 @@ function initK() {
 
 /* در حالت document-start ممکن است عنصر ریشه هنوز ساخته نشده باشد؛ تا آماده شدن آن صبر می‌کنیم */
 const boot = () => { if (isK) initK(); else if (REG) initReg(); else initLauncher(); };
-if (document.documentElement) boot();
-else { const iv = setInterval(() => { if (document.documentElement) { clearInterval(iv); boot(); } }, 5); }
+(async () => {
+  const allowed = await refreshControl();
+  setInterval(() => { void refreshControl(); }, 30000);
+  window.addEventListener('focus', () => { void refreshControl(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshControl(); });
+  if (!allowed) return;
+  if (document.documentElement) boot();
+  else { const iv = setInterval(() => { if (document.documentElement) { clearInterval(iv); if (controlState === true && !controlReloading) boot(); } }, 5); }
+})();
 })();
