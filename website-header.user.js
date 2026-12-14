@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         هدر وبسایت
+// @name         Header 
 // @namespace    http://tampermonkey.net/
 // @version      1.0.1
 // @description  نوار بالای سایت با ظاهر شیشه‌ای؛ سبک، روان و هماهنگ بین همه‌ی تب‌ها
