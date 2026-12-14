@@ -3,7 +3,7 @@
 // @name         (تیتک) استعلام خودکار ایران کد و شماره تجاری جهانی
 // @description  مقایسه‌ی خودکار GTIN و IRC ردیف‌ها با مرجع زنجیره تامین (TTAC)؛ صفر ابتدای GTIN نادیده گرفته می‌شود، برچسب آبی با شرح دقیق، دکمه‌ی اصلاح برای ثبت مقدار درست TTAC در سایت، دکمه‌ی ادغام‌شده‌ی ثابت و لیست جدید
 // @match        http://45.132.172.161:3006/*
-// @version      1.0.0
+// @version      1.0.2
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
