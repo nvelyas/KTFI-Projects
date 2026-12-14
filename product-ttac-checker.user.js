@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         چکر تیتیک کالاها
+// @name         استعلام شناسه جهانی مکان (تیتک)
 // @namespace    imaster-ttac-gln-check
 // @version      1.0.0
 // @description  استعلام خودکار GLN و نمایش نتیجه (فقط آیکون) کنار فیلد در آی‌مستر
