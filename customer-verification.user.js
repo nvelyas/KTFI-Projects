@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Bale → Samian | تایید مشتری
+// @name         میانبر جستجوی مشتری
 // @namespace    https://samian.local/verify-customer
 // @version      1.0.0
 // @description  انتخاب متن در بله و ارسال آنی به فیلتر نام مشتری سامیان (تب اختصاصی، بدون جابه‌جایی صفحه)
