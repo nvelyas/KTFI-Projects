@@ -1,21 +1,6 @@
 // ==UserScript==
-// @name         KTFI - Reserve 02
-// @namespace    KTFI-Reserve-02
-// @version      1.0.1
-// @description  Reserved for a future KTFI program; currently inactive.
-// @match        http://45.132.172.161:3006/*
-// @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-02.user.js
-// @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-02.user.js
-// @grant        none
-// ==/UserScript==
-
-(function () {
-    'use strict';
-    // Reserved: no operation.
-})();
-// ==UserScript==
 // @name         چکر لیست قیمت
-// @version      29.0.0
+// @version      29.5.5
 // @description  مقایسهٔ قیمت خرید اقلام ورود به انبار با لیست قیمت و اصلاح تکی یا گروهی مغایرت‌ها با تأیید کاربر، به‌جز ردیف‌های جایزه
 // @match        http://45.132.172.161:3006/*
 // @grant        none
