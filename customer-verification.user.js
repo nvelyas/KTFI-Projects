@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         میانبر جستجوی مشتری
 // @namespace    https://samian.local/verify-customer
-// @version      1.0.0
+// @version      1.0.2
 // @description  انتخاب متن در بله و ارسال آنی به فیلتر نام مشتری سامیان (تب اختصاصی، بدون جابه‌جایی صفحه)
 // @match        https://web.bale.ai/*
 // @match        http://45.132.172.161:3006/*
