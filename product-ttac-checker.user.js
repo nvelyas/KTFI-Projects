@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         استعلام شناسه جهانی مکان (تیتک)
 // @namespace    imaster-ttac-gln-check
-// @version      1.0.0
+// @version      1.0.2
 // @description  استعلام خودکار GLN و نمایش نتیجه (فقط آیکون) کنار فیلد در آی‌مستر
 // @match        *://45.132.172.161/*
 // @run-at       document-idle
