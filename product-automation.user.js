@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         اتوماسیون ثبت کالا
 // @namespace    kala-automation
-// @version      1.0.0
+// @version      1.0.2
 // @description  پر کردن خودکار فرم «ایجاد کالا» از روی فایل اکسل — پنل داخل سایت، هماهنگ با رنگ و فونت سایت
 // @match        http://45.132.172.161:3006/*
 // @run-at       document-idle
