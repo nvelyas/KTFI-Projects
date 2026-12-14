@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ثبت خودکار شناسه کالاها در کیسان
 // @namespace    KTFI-Reserve-01
-// @version      1.0.3
+// @version      1.1.0
 // @description  ثبت خودکار شناسه‌ها در کیسان از داخل iMaster؛ ورودی از فایل اکسل یا به‌صورت دستی
 // @bound-url    http://45.132.172.161:3006/#/
 // @match        http://45.132.172.161:3006/*
