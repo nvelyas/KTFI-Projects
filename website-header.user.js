@@ -1,36 +1,39 @@
 // ==UserScript==
 // @name         Header 
 // @namespace    http://tampermonkey.net/
-// @version      1.0.8
-// @description  بهبود باگ ها
+// @version      1.0.9
+// @description  هدر شناور گرد، بدون تغییر فضای اصلی هدر و چیدمان سایت
 // @author       You
-// @match        http://45.132.172.161:3006/
+// @match        http://45.132.172.161:3006/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=172.161
 // @grant        none
-// @changelog    نسخه پانزدهم: هماهنگی کامل انیمیشن بین همه‌ی تب‌ها (شفق‌ها، بازتاب نور، ذرات، شهاب همگی تابعی از ساعت مشترک سیستم‌اند و با هر بازگشت به تب دوباره هم‌زمان می‌شوند)؛ ظاهر بدون تغییر. نسخه چهاردهم: بازگشت به ظاهر و رفتار نسخه‌ی ۱۱/۱۲ (شبکه‌ی ذرات و خطوط همیشه روشن، نورافکن و واکنش به ماوس)، بدون هیچ المان جدید؛ شهاب با همان ظاهر ولی روان (روی GPU)؛ کاهش بار با نرخ فریم تطبیقی، توقف هنگام اسکرول/بی‌فوکوس/تب مخفی و کم‌کردن خودکار ذرات فقط اگر رسم سنگین شد
+// @changelog    1.0.9: ادغام هدر گرد و شناور در فضای اصلی هدر، بدون تغییر موقعیت و ابعاد آن؛ اصلاح لایه انیمیشن، منوها، بازسازی در SPA و سازگاری با تغییر اندازه. نسخه پانزدهم: هماهنگی کامل انیمیشن بین همه‌ی تب‌ها (شفق‌ها، بازتاب نور، ذرات، شهاب همگی تابعی از ساعت مشترک سیستم‌اند و با هر بازگشت به تب دوباره هم‌زمان می‌شوند)؛ ظاهر بدون تغییر. نسخه چهاردهم: بازگشت به ظاهر و رفتار نسخه‌ی ۱۱/۱۲ (شبکه‌ی ذرات و خطوط همیشه روشن، نورافکن و واکنش به ماوس)، بدون هیچ المان جدید؛ شهاب با همان ظاهر ولی روان (روی GPU)؛ کاهش بار با نرخ فریم تطبیقی، توقف هنگام اسکرول/بی‌فوکوس/تب مخفی و کم‌کردن خودکار ذرات فقط اگر رسم سنگین شد
 // @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/website-header.user.js
 // @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/website-header.user.js
 // ==/UserScript==
 
 (function () {
   'use strict';
-  if (window.__sgHeaderV15) return;
-  window.__sgHeaderV15 = true;
+  if (window.__sgHeaderV16) return;
+  window.__sgHeaderV16 = true;
 
-  var VERSION  = '15';
+  var VERSION  = '16';
   var STYLE_ID = 'soft-glass-header-style';
   var LAYER_ID = 'sg-anim-layer';
+  var LEGACY_STYLE_ID = 'float-rounded-header';
   var REDUCED  = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ------------------------------------------------------------------
    * استایل: فقط transform انیمیت می‌شود (روی GPU)
    * ------------------------------------------------------------------ */
   var CSS = [
-    /* بدنه‌ی نوار: گرادیانت ملایم؛ بدون سایه و بدون خط پایین. جزئیات شیشه (خط روشن بالا، براق‌شدگی، ویگنت) داخل همین پس‌زمینه است */
-    '#header.MuiAppBar-root{background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent) 0 0/100% 1px no-repeat,linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 45%),linear-gradient(90deg,rgba(4,10,20,.12),transparent 14%,transparent 86%,rgba(4,10,20,.12)),linear-gradient(100deg,#1c2b3b 0%,#213245 55%,#242d4a 100%)!important;overflow:hidden!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:none!important;box-shadow:none!important;filter:none!important;}',
-    '#header .MuiToolbar-root{background:transparent!important;background-image:none!important;box-shadow:none!important;}',
-    '#header.MuiAppBar-root::after{content:none!important;display:none!important;}',
-    '#header.MuiAppBar-root>*:not(#sg-anim-layer){position:relative!important;z-index:1!important;}',
+    /* Keep the native header box and all site layout offsets untouched. Only the decorative surface is inset. */
+    '#header[data-sg-header="16"]{background:#fff!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent!important;box-shadow:none!important;filter:none!important;isolation:isolate;}',
+    '#header[data-sg-static]{position:relative!important;}',
+    '#header[data-sg-header="16"] .MuiToolbar-root{background:transparent!important;background-image:none!important;box-shadow:none!important;}',
+    /* Keep white structural backgrounds, without touching unrelated generated MUI classes. */
+    'html,body,#root,#root>div,#root main,#root #main-toolbar-samian{background-color:#fff!important;}',
+    '#root :is(.jss2,.jss3):has(#header,main){background-color:#fff!important;}',
 
     /* دکمه‌های هدر */
     '#header .MuiIconButton-root,#header .MuiButton-root{transition:background-color .2s ease,box-shadow .2s ease!important;}',
@@ -38,7 +41,8 @@
     '#header .MuiIconButton-root:focus-visible,#header .MuiButton-root:focus-visible{box-shadow:inset 0 0 0 2px rgba(125,211,252,.55)!important;}',
 
     /* لایه‌ی اصلی */
-    '#sg-anim-layer{position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none!important;z-index:0!important;contain:paint!important;}',
+    '#header>#sg-anim-layer{position:absolute!important;inset:var(--sg-inset-y,0px) var(--sg-inset-x,0px)!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;overflow:hidden!important;pointer-events:none!important;z-index:-1!important;contain:paint!important;border-radius:16px!important;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent) 0 0/100% 1px no-repeat,linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 45%),linear-gradient(90deg,rgba(4,10,20,.12),transparent 14%,transparent 86%,rgba(4,10,20,.12)),linear-gradient(100deg,#1c2b3b 0%,#213245 55%,#242d4a 100%)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important;}',
+    '#sg-anim-layer *{pointer-events:none!important;}',
     '#sg-anim-layer>div,#sg-anim-layer>canvas{position:absolute!important;}',
     '#sg-anim-layer>canvas{inset:0!important;width:100%!important;height:100%!important;}',
 
@@ -51,7 +55,7 @@
     '.sg-sweep{top:-20%!important;bottom:-20%!important;left:0!important;width:16%!important;background:linear-gradient(100deg,transparent,rgba(255,255,255,.06) 50%,transparent)!important;transform:translateX(-160%) skewX(-18deg)!important;will-change:transform!important;animation:sg-sweep 14s ease-in-out infinite!important;}',
 
     /* شهاب: همان ظاهر قبلی (دم محو + سر درخشان) ولی با حرکت روی GPU */
-    '.sg-comet{top:0!important;left:0!important;height:10px!important;width:140px!important;opacity:0;transform-origin:100% 50%!important;will-change:transform,opacity!important;background:radial-gradient(circle at calc(100% - 5px) 50%,rgba(255,255,255,.95) 0,rgba(255,255,255,.95) 1.4px,rgba(186,230,253,.22) 1.6px,rgba(186,230,253,.22) 4.5px,transparent 5px),linear-gradient(90deg,rgba(125,211,252,0),rgba(125,211,252,.35) 75%,rgba(255,255,255,.95)) center/100% 2px no-repeat!important;}',
+    '.sg-comet{top:0!important;left:0!important;height:10px!important;width:var(--sg-comet-width,140px)!important;opacity:0;transform-origin:100% 50%!important;will-change:transform,opacity!important;background:radial-gradient(circle at calc(100% - 5px) 50%,rgba(255,255,255,.95) 0,rgba(255,255,255,.95) 1.4px,rgba(186,230,253,.22) 1.6px,rgba(186,230,253,.22) 4.5px,transparent 5px),linear-gradient(90deg,rgba(125,211,252,0),rgba(125,211,252,.35) 75%,rgba(255,255,255,.95)) center/100% 2px no-repeat!important;}',
 
     /* keyframes */
     '@keyframes sg-aurora1{from{transform:translate3d(-5%,-2%,0);}to{transform:translate3d(12%,3%,0);}}',
@@ -113,7 +117,15 @@
   function createFx(layer, header) {
     var cv = layer.querySelector('canvas');
     var comet = layer.querySelector('.sg-comet');
-    var ctx = cv.getContext('2d');
+    var ctx = null;
+    try { ctx = cv.getContext('2d'); } catch (e) {}
+    if (!ctx) {
+      var fallbackObserver = window.ResizeObserver ? new ResizeObserver(function () { fitInsets(header, layer); }) : null;
+      if (fallbackObserver) fallbackObserver.observe(header);
+      layer.classList.add('sg-paused');
+      return { setPaused: function () {}, destroy: function () { if (fallbackObserver) fallbackObserver.disconnect(); },
+        invalidate: function () {}, resync: function () {}, refresh: function () { fitInsets(header, layer); } };
+    }
 
     var dead = false, paused = false, ro = null, rsTimer = 0;
     var w = 0, h = 0, dpr = 1, level = 0;
@@ -126,8 +138,11 @@
     /* نورافکن ماوس: یک‌بار کشیده می‌شود و در هر فریم فقط کپی می‌شود */
     var spot = document.createElement('canvas');
     spot.width = spot.height = REACH * 2;
+    var hasSpot = false;
     (function () {
       var sc = spot.getContext('2d');
+      if (!sc) return;
+      hasSpot = true;
       var g = sc.createRadialGradient(REACH, REACH, 0, REACH, REACH, REACH);
       g.addColorStop(0, 'rgba(125,211,252,0.18)');
       g.addColorStop(1, 'rgba(125,211,252,0)');
@@ -173,7 +188,7 @@
       if (!mouse.on && mouse.a < 0.02) mouse.a = 0;
       var ma = mouse.a;
 
-      if (ma) {
+      if (ma && hasSpot) {
         ctx.globalAlpha = ma;
         ctx.drawImage(spot, mouse.x - REACH, mouse.y - REACH, REACH * 2, REACH * 2);
         ctx.globalAlpha = 1;
@@ -293,7 +308,7 @@
 
       /* خواندن موقعیت هدر فقط یک‌بار در هر فریم رسم‌شده */
       if (mouse.dirty) {
-        if (rectDirty || !rect) { rect = header.getBoundingClientRect(); rectDirty = false; }
+        if (rectDirty || !rect) { rect = layer.getBoundingClientRect(); rectDirty = false; }
         mouse.tx = mouse.cx - rect.left;
         mouse.ty = mouse.cy - rect.top;
         mouse.dirty = false;
@@ -336,7 +351,7 @@
     }
 
     function playComet(p, elapsed) {
-      var W = header.clientWidth, H = header.clientHeight;
+      var W = layer.clientWidth, H = layer.clientHeight;
       if (W < 200) { cometTimer = setTimeout(scheduleComet, 2000); return; }
       var len = p.len, ang = p.ang, slope = Math.tan(ang * Math.PI / 180);
       var hx0 = -30, hx1 = W + 20 + len, hy0 = H * p.hy;
@@ -344,7 +359,7 @@
         var hx = hx0 + (hx1 - hx0) * o;
         return 'translate3d(' + (hx - len + 5).toFixed(1) + 'px,' + (hy0 - 5 + slope * (hx - hx0)).toFixed(1) + 'px,0) rotate(' + ang.toFixed(2) + 'deg)';
       }
-      comet.style.width = len.toFixed(0) + 'px';
+      comet.style.setProperty('--sg-comet-width', len.toFixed(0) + 'px');
       try {
         cometAnim = comet.animate([
           { transform: pos(0),    opacity: 0, offset: 0 },
@@ -386,8 +401,10 @@
 
     /* ---------- اندازه‌ها ---------- */
     function relayout() {
-      var nw = header.clientWidth, nh = header.clientHeight;
-      if (nw < 1 || nh < 1 || (nw === w && nh === h)) return;
+      fitInsets(header, layer);
+      var nw = layer.clientWidth, nh = layer.clientHeight;
+      if (nw < 1 || nh < 1) { w = h = 0; stop(); return; }
+      if (nw === w && nh === h) { rectDirty = true; if (!running) start(); return; }
       w = nw; h = nh;
       dpr = w > 1200 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = Math.round(w * dpr);
@@ -395,8 +412,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       fitParts();
       rectDirty = true;
-      if (REDUCED) drawFrame(Date.now() - EPOCH, 0);
+      if (REDUCED || paused) drawFrame(Date.now() - EPOCH, 0);
       else if (!running) start();
+      if (cometAnim) resyncComet();
     }
 
     function setPaused(p) {
@@ -430,6 +448,7 @@
         rsTimer = setTimeout(function () { rsTimer = 0; if (!dead) relayout(); }, 120);
       });
       ro.observe(header);
+      ro.observe(layer);
     }
     if (!REDUCED) {
       header.addEventListener('pointermove', onMove, { passive: true });
@@ -447,6 +466,7 @@
       setPaused: setPaused,
       destroy: destroy,
       invalidate: function () { rectDirty = true; },
+      refresh: relayout,
       resync: function () { syncCss(); resyncComet(); }
     };
   }
@@ -454,7 +474,10 @@
   /* ------------------------------------------------------------------
    * ساخت لایه‌ها و نگهبان
    * ------------------------------------------------------------------ */
+  /* The old standalone correction moves the actual app bar. Retire only that known style. */
   function ensureStyle() {
+    var legacy = document.getElementById(LEGACY_STYLE_ID);
+    if (legacy) legacy.remove();
     var s = document.getElementById(STYLE_ID);
     if (!s) {
       s = document.createElement('style');
@@ -469,23 +492,74 @@
 
   function div(cls) { var d = document.createElement('div'); d.className = cls; return d; }
 
-  function build(hd) {
-    var layer = document.getElementById(LAYER_ID);
-    if (layer && layer.parentElement === hd) return;
+  /* Inset up to 12px, reducing the gap when the native toolbar has less room.
+     Never alter its height, width, margins, padding, transform or top offset.
+     Controls stay at the same coordinates, including menu/popover anchors. */
+  function fitInsets(hd, layer) {
+    var bounds = hd.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    var sx = bounds.width / (hd.offsetWidth || bounds.width);
+    var sy = bounds.height / (hd.offsetHeight || bounds.height);
+    var x = Math.min(12, Math.max(0, (hd.clientWidth - 180) / 2));
+    var y = Math.min(12, Math.max(0, (hd.clientHeight - 48) / 2));
+    var controls = hd.querySelectorAll('button,a,input,select,textarea,[role="button"],[tabindex],.MuiToolbar-root>*,.MuiTypography-root');
+    for (var i = 0; i < controls.length; i++) {
+      var el = controls[i];
+      if (layer.contains(el) || el.closest('[role="menu"],[role="dialog"],.MuiPopover-root,.MuiPopper-root')) continue;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.right <= bounds.left || r.left >= bounds.right || r.bottom <= bounds.top || r.top >= bounds.bottom) continue;
+      var actionable = el.matches('button,a,input,select,textarea,[role="button"],[tabindex]');
+      if (actionable || r.width < bounds.width * .9) {
+        if (actionable || r.width < bounds.width * .75) x = Math.min(x, (r.left - bounds.left) / sx, (bounds.right - r.right) / sx);
+        if (actionable || r.height < bounds.height * .85) y = Math.min(y, (r.top - bounds.top) / sy, (bounds.bottom - r.bottom) / sy);
+      }
+    }
+    function setGap(key, value) {
+      var v = Math.max(0, Math.floor(value)) + 'px';
+      if (layer.style.getPropertyValue(key) !== v) layer.style.setProperty(key, v);
+    }
+    setGap('--sg-inset-x', x);
+    setGap('--sg-inset-y', y);
+  }
+
+  var activeHeader = null, activeLayer = null, pending = false;
+
+  function cleanup() {
     if (fx) { fx.destroy(); fx = null; }
-    if (layer) layer.remove();
+    if (activeLayer) activeLayer.remove();
+    if (activeHeader) {
+      activeHeader.removeAttribute('data-sg-header');
+      activeHeader.removeAttribute('data-sg-static');
+    }
+    activeLayer = activeHeader = null;
+  }
 
-    if (window.getComputedStyle(hd).position === 'static') hd.style.position = 'relative';
-
-    layer = document.createElement('div');
+  function build(hd) {
+    if (activeHeader === hd && activeLayer && activeLayer.parentElement === hd && hd.getAttribute('data-sg-header') === VERSION && fx) {
+      // Re-evaluate the fallback on a responsive or route-driven position change.
+      hd.removeAttribute('data-sg-static');
+      if (window.getComputedStyle(hd).position === 'static') hd.setAttribute('data-sg-static', '');
+      fx.refresh();
+      return;
+    }
+    cleanup();
+    var orphan = document.getElementById(LAYER_ID);
+    if (orphan) orphan.remove();
+    if (window.getComputedStyle(hd).position === 'static') hd.setAttribute('data-sg-static', '');
+    hd.setAttribute('data-sg-header', VERSION);
+    var layer = document.createElement('div');
     layer.id = LAYER_ID;
+    layer.setAttribute('aria-hidden', 'true');
     layer.appendChild(div('sg-aurora sg-aurora-1'));
     layer.appendChild(div('sg-aurora sg-aurora-2'));
     layer.appendChild(document.createElement('canvas'));
     layer.appendChild(div('sg-sweep'));
     layer.appendChild(div('sg-comet'));
-    hd.prepend(layer);
-
+    /* Append instead of prepend so native first-child selectors are preserved. */
+    hd.appendChild(layer);
+    activeHeader = hd;
+    activeLayer = layer;
+    fitInsets(hd, layer);
     fx = createFx(layer, hd);
     fx.setPaused(isPaused());
   }
@@ -494,20 +568,40 @@
     ensureStyle();
     var hd = document.querySelector('#header');
     if (hd) build(hd);
+    else if (activeHeader) cleanup();
   }
 
   function intact() {
-    var l = document.getElementById(LAYER_ID);
-    return !!(l && l.parentElement && l.parentElement.id === 'header' && document.getElementById(STYLE_ID));
+    var st = document.getElementById(STYLE_ID);
+    return !!(activeHeader && activeHeader.isConnected && activeHeader.id === 'header' && activeLayer &&
+      activeLayer.parentElement === activeHeader && activeHeader.getAttribute('data-sg-header') === VERSION &&
+      st && st.getAttribute('data-v') === VERSION && !document.getElementById(LEGACY_STYLE_ID));
   }
 
-  /* نگهبان بدون MutationObserver: دو getElementById در هر ۱٫۵ ثانیه (تا قبل از ساخت: هر ۰٫۴ ثانیه) */
+  function queueEnsure() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; ensure(); });
+  }
+  /* Observe only DOM changes, not animation/style mutations. Rebuild on SPA navigation. */
+  if (window.MutationObserver) {
+    var watcher = new MutationObserver(function (records) {
+      if (!intact()) { queueEnsure(); return; }
+      for (var i = 0; i < records.length; i++) {
+        if (activeHeader.contains(records[i].target) && !activeLayer.contains(records[i].target)) { queueEnsure(); break; }
+      }
+    });
+    watcher.observe(document.documentElement, { childList: true, subtree: true });
+  }
   function guard() {
     if (!intact()) ensure();
     setTimeout(guard, intact() ? 1500 : 400);
   }
   guard();
-  window.addEventListener('hashchange', function () { setTimeout(function () { if (!intact()) ensure(); }, 300); });
+  window.addEventListener('hashchange', queueEnsure);
+  window.addEventListener('popstate', queueEnsure);
+  window.addEventListener('resize', queueEnsure, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueEnsure);
 
   /* توقف خودکار: اسکرول (۳۰۰ میلی‌ثانیه بعد از آخرین اسکرول)، پنجره‌ی بی‌فوکوس، تب مخفی */
   function onScroll() {
