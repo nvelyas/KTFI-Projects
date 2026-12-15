@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         KTFI - Reserve 10
+// @name         رزرو 10
 // @namespace    KTFI-Reserve-10
-// @version      1.0.0
+// @version      1.0.1
 // @description  Reserved for a future KTFI program; currently inactive.
 // @match        http://45.132.172.161:3006/*
 // @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/reserve-10.user.js
