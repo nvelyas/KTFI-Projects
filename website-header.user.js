@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Header 
 // @namespace    http://tampermonkey.net/
-// @version      1.0.7
-// @description  نوار بالای سایت با ظاهر شیشه‌ای؛ سبک، روان و هماهنگ بین همه‌ی تب‌ها
+// @version      1.0.8
+// @description  بهبود باگ ها
 // @author       You
 // @match        http://45.132.172.161:3006/
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=172.161
