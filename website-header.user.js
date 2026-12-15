@@ -1,23 +1,23 @@
 // ==UserScript==
 // @name         Header 
 // @namespace    http://tampermonkey.net/
-// @version      1.0.9
-// @description  هدر شناور گرد، بدون تغییر فضای اصلی هدر و چیدمان سایت
+// @version      1.0.11
+// @description  بهبود باگ ها
 // @author       You
-// @match        http://45.132.172.161:3006/*
+// @match        http://45.132.172.161:3006/
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=172.161
 // @grant        none
-// @changelog    1.0.9: ادغام هدر گرد و شناور در فضای اصلی هدر، بدون تغییر موقعیت و ابعاد آن؛ اصلاح لایه انیمیشن، منوها، بازسازی در SPA و سازگاری با تغییر اندازه. نسخه پانزدهم: هماهنگی کامل انیمیشن بین همه‌ی تب‌ها (شفق‌ها، بازتاب نور، ذرات، شهاب همگی تابعی از ساعت مشترک سیستم‌اند و با هر بازگشت به تب دوباره هم‌زمان می‌شوند)؛ ظاهر بدون تغییر. نسخه چهاردهم: بازگشت به ظاهر و رفتار نسخه‌ی ۱۱/۱۲ (شبکه‌ی ذرات و خطوط همیشه روشن، نورافکن و واکنش به ماوس)، بدون هیچ المان جدید؛ شهاب با همان ظاهر ولی روان (روی GPU)؛ کاهش بار با نرخ فریم تطبیقی، توقف هنگام اسکرول/بی‌فوکوس/تب مخفی و کم‌کردن خودکار ذرات فقط اگر رسم سنگین شد
+// @changelog    نسخه پانزدهم: هماهنگی کامل انیمیشن بین همه‌ی تب‌ها (شفق‌ها، بازتاب نور، ذرات، شهاب همگی تابعی از ساعت مشترک سیستم‌اند و با هر بازگشت به تب دوباره هم‌زمان می‌شوند)؛ ظاهر بدون تغییر. نسخه چهاردهم: بازگشت به ظاهر و رفتار نسخه‌ی ۱۱/۱۲ (شبکه‌ی ذرات و خطوط همیشه روشن، نورافکن و واکنش به ماوس)، بدون هیچ المان جدید؛ شهاب با همان ظاهر ولی روان (روی GPU)؛ کاهش بار با نرخ فریم تطبیقی، توقف هنگام اسکرول/بی‌فوکوس/تب مخفی و کم‌کردن خودکار ذرات فقط اگر رسم سنگین شد
 // @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/website-header.user.js
 // @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/website-header.user.js
 // ==/UserScript==
 
 (function () {
   'use strict';
-  if (window.__sgHeaderV16) return;
-  window.__sgHeaderV16 = true;
+  if (window.__sgHeaderV15) return;
+  window.__sgHeaderV15 = true;
 
-  var VERSION  = '16';
+  var VERSION  = '15';
   var STYLE_ID = 'soft-glass-header-style';
   var LAYER_ID = 'sg-anim-layer';
   var LEGACY_STYLE_ID = 'float-rounded-header';
@@ -28,9 +28,10 @@
    * ------------------------------------------------------------------ */
   var CSS = [
     /* Keep the native header box and all site layout offsets untouched. Only the decorative surface is inset. */
-    '#header[data-sg-header="16"]{background:#fff!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent!important;box-shadow:none!important;filter:none!important;isolation:isolate;}',
+    '#header[data-sg-header="15"]{background:#fff!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent!important;box-shadow:none!important;filter:none!important;isolation:isolate;}',
     '#header[data-sg-static]{position:relative!important;}',
-    '#header[data-sg-header="16"] .MuiToolbar-root{background:transparent!important;background-image:none!important;box-shadow:none!important;}',
+    '#header.MuiAppBar-root::after{content:none!important;display:none!important;}',
+    '#header[data-sg-header="15"] .MuiToolbar-root{background:transparent!important;background-image:none!important;box-shadow:none!important;}',
     /* Keep white structural backgrounds, without touching unrelated generated MUI classes. */
     'html,body,#root,#root>div,#root main,#root #main-toolbar-samian{background-color:#fff!important;}',
     '#root :is(.jss2,.jss3):has(#header,main){background-color:#fff!important;}',
