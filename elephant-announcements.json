@@ -41,6 +41,15 @@
       "message": "باگ باگ باگ",
       "createdAt": 1797411575505,
       "expiresAt": 1797497975505
+    },
+    {
+      "id": "fa409469-cb63-40b5-bb19-da6809bca4dc",
+      "target": "all",
+      "kind": "general",
+      "title": "سلام",
+      "message": "سلامم",
+      "createdAt": 1797416163608,
+      "expiresAt": 1797502563608
     }
   ]
 }
