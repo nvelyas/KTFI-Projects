@@ -2,15 +2,6 @@
   "schema": 1,
   "messages": [
     {
-      "id": "fa409469-cb63-40b5-bb19-da6809bca4dc",
-      "target": "all",
-      "kind": "general",
-      "title": "سلام",
-      "message": "سلامم",
-      "createdAt": 1797416163608,
-      "expiresAt": 1797502563608
-    },
-    {
       "id": "c5d91eb4-4559-41f5-af5f-a9e162b0795d",
       "target": "all",
       "delivery": "chrome",
@@ -39,6 +30,16 @@
       "message": "تست تست تست\nتست تست\nتست",
       "createdAt": 1797500207380,
       "expiresAt": 1797586607380
+    },
+    {
+      "id": "1525d0c0-ff84-48af-8d04-486d8a60cc80",
+      "target": "all",
+      "delivery": "chrome",
+      "kind": "general",
+      "title": "سلام",
+      "message": "علیک",
+      "createdAt": 1797502918042,
+      "expiresAt": 1797589318042
     }
   ]
 }
