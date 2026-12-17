@@ -4,7 +4,7 @@
 // @description  تعداد ردیف صفحه کالاهای لیست قیمت را خودکار زیاد می‌کند تا فیلتر خود جدول کل لیست را در یک صفحه نشان بدهد و نوار صفحه‌بندی را مخفی می‌کند
 // @match        http://45.132.172.161:3006/*
 // @changelog    نسخه پنجم: سقف ۲۰۰۰۰۰ ردیف، مخفی‌سازی قطعی نوار (CSS + استایل مستقیم روی خود نوار)، مستقل از موفقیت اعمال تعداد ردیف
-// @version      1.0.2
+// @version      1.0.3
 // @grant        none
 // @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/price-list-one-page.user.js
 // @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/price-list-one-page.user.js
