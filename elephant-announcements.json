@@ -19,6 +19,16 @@
       "message": "رفع باگ انجام شد",
       "createdAt": 1797499809516,
       "expiresAt": 1797586209516
+    },
+    {
+      "id": "35fa26cf-ae34-4c0e-aea4-be87d6cfe132",
+      "target": "all",
+      "delivery": "windows",
+      "kind": "removed-script",
+      "title": "یسبیسل",
+      "message": "سیباباسق",
+      "createdAt": 1797499983260,
+      "expiresAt": 1797586383260
     }
   ]
 }
