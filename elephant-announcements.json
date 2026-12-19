@@ -2,16 +2,6 @@
   "schema": 1,
   "messages": [
     {
-      "id": "2ea4da4c-d3e1-4df0-8681-a12778aaf69e",
-      "target": "all",
-      "delivery": "chrome",
-      "kind": "enabled-script",
-      "title": "سلام",
-      "message": "تست",
-      "createdAt": 1797680815887,
-      "expiresAt": 1797684415887
-    },
-    {
       "id": "7df646b9-b9a3-47b1-ae57-9a03b970db0c",
       "target": "all",
       "delivery": "chrome",
@@ -40,6 +30,16 @@
       "message": "یسلسی",
       "createdAt": 1797683367663,
       "expiresAt": 1797769767663
+    },
+    {
+      "id": "ba6501f7-1db8-4fe2-957c-992531d495b8",
+      "target": "all",
+      "delivery": "windows",
+      "kind": "general",
+      "title": "یبایب",
+      "message": "لابلا",
+      "createdAt": 1797685093871,
+      "expiresAt": 1797771493871
     }
   ]
 }
