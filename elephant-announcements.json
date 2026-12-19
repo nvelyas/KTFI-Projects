@@ -2,44 +2,14 @@
   "schema": 1,
   "messages": [
     {
-      "id": "c5d91eb4-4559-41f5-af5f-a9e162b0795d",
+      "id": "2ea4da4c-d3e1-4df0-8681-a12778aaf69e",
       "target": "all",
       "delivery": "chrome",
-      "kind": "bugfix",
-      "title": "اسکریپت هدر",
-      "message": "رفع باگ انجام شد",
-      "createdAt": 1797499809516,
-      "expiresAt": 1797586209516
-    },
-    {
-      "id": "35fa26cf-ae34-4c0e-aea4-be87d6cfe132",
-      "target": "all",
-      "delivery": "windows",
-      "kind": "removed-script",
-      "title": "یسبیسل",
-      "message": "سیباباسق",
-      "createdAt": 1797499983260,
-      "expiresAt": 1797586383260
-    },
-    {
-      "id": "307dd2a6-8a50-497b-b118-dc753d8b97c1",
-      "target": "all",
-      "delivery": "chrome",
-      "kind": "general",
-      "title": "برای تست 2",
-      "message": "تست تست تست\nتست تست\nتست",
-      "createdAt": 1797500207380,
-      "expiresAt": 1797586607380
-    },
-    {
-      "id": "1525d0c0-ff84-48af-8d04-486d8a60cc80",
-      "target": "all",
-      "delivery": "chrome",
-      "kind": "general",
+      "kind": "enabled-script",
       "title": "سلام",
-      "message": "علیک",
-      "createdAt": 1797502918042,
-      "expiresAt": 1797589318042
+      "message": "تست",
+      "createdAt": 1797680815887,
+      "expiresAt": 1797684415887
     }
   ]
 }
