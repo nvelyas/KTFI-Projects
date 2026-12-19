@@ -10,6 +10,16 @@
       "message": "تست",
       "createdAt": 1797680815887,
       "expiresAt": 1797684415887
+    },
+    {
+      "id": "7df646b9-b9a3-47b1-ae57-9a03b970db0c",
+      "target": "all",
+      "delivery": "chrome",
+      "kind": "general",
+      "title": "س",
+      "message": "ل",
+      "createdAt": 1797681984895,
+      "expiresAt": 1797768384895
     }
   ]
 }
