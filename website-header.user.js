@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Header
 // @namespace    http://tampermonkey.net/
-// @version      1.0.16
+// @version      1.0.17
 // @description  نوار بالای سایت با ظاهر شیشه‌ای؛ سبک، روان و هماهنگ بین همه‌ی تب‌ها
 // @author       You
 // @match        http://45.132.172.161:3006/
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=172.161
 // @grant        none
-// @changelog    توضیحاتی موجود نیست
+// @changelog    1.0.17: حذف پس‌زمینه و قاب شیشه‌ای هنگام Hover روی آیکون‌ها و متن‌های هدر؛ حفظ انیمیشن هدر و نشانگر فوکوس صفحه‌کلید.
 // @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/website-header.user.js
 // @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/website-header.user.js
 // ==/UserScript==
@@ -17,7 +17,7 @@
   if (window.__sgHeaderV15) return;
   window.__sgHeaderV15 = true;
 
-  var VERSION  = '15';
+  var VERSION  = '16';
   var STYLE_ID = 'soft-glass-header-style';
   var LAYER_ID = 'sg-anim-layer';
   var REDUCED  = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -34,7 +34,9 @@
 
     /* دکمه‌های هدر */
     '#header .MuiIconButton-root,#header .MuiButton-root{transition:background-color .2s ease,box-shadow .2s ease!important;}',
-    '#header .MuiIconButton-root:hover,#header .MuiButton-root:hover{background-color:rgba(255,255,255,.10)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important;}',
+    /* حذف پس‌زمینه و قاب شیشه‌ای Hover از آیکون‌ها و متن‌های هدر */
+    '#header :is(.MuiButtonBase-root,.MuiIconButton-root,.MuiButton-root,.MuiLink-root,.MuiTypography-root,.MuiTab-root,.MuiChip-root,button,a,[role="button"],[role="tab"]):hover{background-color:transparent!important;background-image:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}',
+    '#header :is(.MuiButtonBase-root,.MuiIconButton-root,.MuiButton-root,.MuiLink-root,.MuiTypography-root,.MuiTab-root,.MuiChip-root,button,a,[role="button"],[role="tab"]):hover::before,#header :is(.MuiButtonBase-root,.MuiIconButton-root,.MuiButton-root,.MuiLink-root,.MuiTypography-root,.MuiTab-root,.MuiChip-root,button,a,[role="button"],[role="tab"]):hover::after{background-color:transparent!important;background-image:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}',
     '#header .MuiIconButton-root:focus-visible,#header .MuiButton-root:focus-visible{box-shadow:inset 0 0 0 2px rgba(125,211,252,.55)!important;}',
 
     /* لایه‌ی اصلی */
