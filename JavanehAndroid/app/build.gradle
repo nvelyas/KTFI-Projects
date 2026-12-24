@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ir.javaneh.lock'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ir.javaneh.lock'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies { implementation 'org.jsoup:jsoup:1.18.3' }
+
+// Pin the open-source font version. Fonts are fetched during the build, not from the phone.
+def fontAssets = layout.buildDirectory.dir('generated/javanehFontAssets')
+def prepareFonts = tasks.register('prepareFonts') {
+    outputs.dir(fontAssets)
+    doLast {
+        def folder = new File(fontAssets.get().asFile, 'fonts')
+        folder.mkdirs()
+        def base = 'https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/'
+        ['fonts/ttf/Vazirmatn-Regular.ttf','fonts/ttf/Vazirmatn-Medium.ttf','OFL.txt'].each { name ->
+            def file = new File(folder, name.tokenize('/').last())
+            def connection = new URI(base + name).toURL().openConnection()
+            connection.connectTimeout = 15000; connection.readTimeout = 30000
+            def temp = new File(folder, file.name + '.part')
+            connection.inputStream.withCloseable { input -> temp.withOutputStream { out -> out << input } }
+            if (temp.length() < 1000) throw new GradleException('Invalid font/license file: ' + name)
+            if (!temp.renameTo(file)) { file.bytes = temp.bytes; temp.delete() }
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(fontAssets)
+tasks.named('preBuild').configure { dependsOn(prepareFonts) }
