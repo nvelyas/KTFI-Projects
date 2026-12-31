@@ -3,14 +3,19 @@
 // @name         ساخت خودکار سفارش فروش و انتقال تخفیف های ریالی
 // @description  در صفحه درخواست ورود به انبار یک دکمه «ایجاد سفارش فروش» اضافه می‌کند که با اتصال مستقیم API سفارش بین‌شعبه‌ای را می‌سازد، اقلام را منتقل می‌کند و تخفیف ریالی هر ردیف ورود به انبار را روی ردیف متناظر سفارش اعمال و بررسی می‌کند.
 // @match        http://45.132.172.161:3006/*
-// @version      1.2.0
+// @version      2.0.0
 // @grant        none
 // @run-at       document-start
-// @changelog    اضافه شدن انیمیشن موشک کاغذی
+// @changelog    نسخه ۱۲٫۱۷: حذف کامل تابلوهای کنار جاده (تابلوی سرعت، مثلث هشدار، بیلبورد) و بهینه‌سازی انیمیشن (جدا کردن لایه‌های کامیون/انبار/سایه‌روشن، سقف ۷۲ فریم بر ثانیه روی نمایشگرهای پرنرخ).
 // @changelog    1.0.16: افزودن انیمیشن موشک کاغذی؛ تعویض روزانهٔ انیمیشن (ساعت ۰۰:۰۰) با کامیون.
 // @changelog    1.0.17: بازطراحی صحنهٔ موشک (آسمان و ابرهای حجم‌دار، ورود از چپ، چرخش، برق و رد جادویی) و حذف پرنده‌ها.
 // @changelog    1.0.18: حرکت موشک بر پایهٔ فیزیک پرواز (اینرسی، حلقهٔ واقعی، خم‌شدن بال‌ها).
 // @changelog    1.0.19: شیرجهٔ موشک به دل ابر و کشیده و پراکنده شدن بخار.
+// @changelog    1.0.20: موشک سفید و کوچک‌تر، بدون چرخش، پرواز معلق؛ پیچ‌خوردن کارتونی ابر.
+// @changelog    1.0.21: حذف عبور از ابر؛ فیزیک سُرخوردن، موشک سه‌بعدی و کوه‌های دوردست.
+// @changelog    1.0.22: موشک هر روز نمایش داده می‌شود؛ کوه‌ها حذف شدند.
+// @changelog    1.0.23: عمق بیشتر محیط (لایه‌بندی، مه دوردست، تاری لنز و حرکت دوربین).
+// @changelog    1.0.24: اولین انیمیشن هر روز موشک و دفعه‌های بعد کامیون.
 // @updateURL    https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/warehouse-sales-order.user.js
 // @downloadURL  https://raw.githubusercontent.com/nvelyas/KTFI-Projects/main/warehouse-sales-order.user.js
 // @changelog    1.0.11: بازیابی اسکریپت صحیح سفارش فروش در مسیر اصلی GitHub؛ حفظ منطق اجرایی نسخه ۱۲٫۱۷.
@@ -1319,23 +1324,25 @@
   }
 
   /* ================= صحنهٔ دوم: موشک کاغذی ================= */
-  // دوربین در آسمان حرکت می‌کند، موشک از چپ وارد می‌شود، لای ابرها یک دور می‌چرخد و در پایان از سمت راست کادر خارج می‌شود
-  // هر ۲۴ ساعت (ساعت ۰۰:۰۰ به وقت همین رایانه) صحنه عوض می‌شود: یک روز موشک، یک روز کامیون
-  var SCENE_START = Date.UTC(2026, 11, 30); // ۲۰۲۶/۱۲/۳۰ روز موشک است
+  // دوربین در آسمان حرکت می‌کند، موشک از چپ وارد می‌شود، معلق لای ابرها سُر می‌خورد و در پایان از سمت راست کادر خارج می‌شود
+  // هر روز اولین انیمیشن موشک است و دفعه‌های بعدِ همان روز کامیون (روز به وقت همین رایانه)
+  var SCENE_KEY = 'ocso-plane-day', sceneMemory = '';
+  function sceneToday() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function sceneOfDay() {
-    var d = new Date();
-    var days = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - SCENE_START) / 86400000);
-    return Math.abs(days % 2) === 0 ? 'plane' : 'truck';
+    var seen = sceneMemory;
+    try { seen = localStorage.getItem(SCENE_KEY) || sceneMemory; } catch (e) {}
+    return seen === sceneToday() ? 'truck' : 'plane';
+  }
+  function sceneShown() {
+    sceneMemory = sceneToday();
+    try { localStorage.setItem(SCENE_KEY, sceneMemory); } catch (e) {}
   }
 
   /* ---------- زمان‌بندی صحنه (ثانیه) ---------- */
   var PP_IN = 0.55, PP_IN_DUR = 1.35;      // ورود موشک از چپ؛ پیش از آن فقط دوربین در آسمان حرکت می‌کند
-  var PP_LOOP = 2.3, PP_LOOP_DUR = 1.6;    // یک چرخش کامل دور خودش
-  var PP_GATE = 5.65;                       // خروج از کادر زودتر از این زمان شروع نمی‌شود (چرخش همیشه دیده می‌شود)
-  var PP_EXIT = 1.6;                       // مدت خارج شدن از سمت راست
-  var PP_HIT = 3.75;                        // بعد از چرخش ابر بزرگ می‌رسد، موشک دورخیز می‌کند و به دلش می‌زند
+  var PP_GATE = 3.6;                       // خروج از کادر زودتر از این زمان شروع نمی‌شود
+  var PP_EXIT = 1.7;                       // مدت خارج شدن از سمت راست
   var PP_HOME = { x: 196, y: 122 };        // جای موشک هنگام پرواز
-  var PP_LOOP_H = 50;                      // بلندی حلقهٔ چرخش
 
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function smooth(v) { v = clamp01(v); return v * v * (3 - 2 * v); }
@@ -1437,25 +1444,35 @@
     return g;
   }
 
-  // موشک کاغذی (فاکتورِ تاشده)؛ flap = بال‌زدن
-  function ppPaper(c, flap) {
-    var edge = 'rgba(70,90,135,.5)', w = flap || 0;
-    var farW = [[58, 0], [-44, -36 - w], [-20, -3]];
-    var keel = [[58, 0], [-40, 1], [-30, 22]];
-    var near = [[58, 0], [-60, -12 + w * 0.7], [-36, 4]];
-    ppPoly(c, farW, '#d6deea', edge);
-    ppPoly(c, keel, '#c3cede', edge);
-    ppPoly(c, near, '#ffffff', edge);
-    ppPrint(c, near, [[-46, -9 + w * 0.6, 22], [-40, -6.5 + w * 0.5, 34], [-34, -3.5 + w * 0.4, 18], [-28, -0.5, 26]], -0.02);
-    ppPrint(c, farW, [[-34, -27 - w * 0.6, 14], [-32, -22 - w * 0.5, 24], [-28, -17 - w * 0.4, 30], [-24, -12, 20]], 0.36);
-    var og = c.createLinearGradient(-52, -10, 30, -2);
-    og.addColorStop(0, '#d9560f'); og.addColorStop(1, '#ff9a45');
-    ppPoly(c, [[30, -3 + w * 0.2], [-52, -11 + w * 0.7], [-47, -7 + w * 0.6]], og);
+  // موشک کاغذی سفید: مدل سه‌بعدی که با غلت‌خوردن می‌چرخد و هر سطحش جداگانه نور می‌گیرد
+  function ppPaper(c, flap, roll, lamp) {
+    var E = 0.36, ce = Math.cos(E), se = Math.sin(E), cr = Math.cos(roll), sr = Math.sin(roll);
+    function V(x, y, z) {
+      var y1 = y * cr - z * sr, z1 = y * sr + z * cr;
+      return { x: x + z1 * 0.16, y: -(y1 * ce - z1 * se), d: y1 * se + z1 * ce, p: [x, y1, z1] };
+    }
+    var nose = V(58, 0, 0), tail = V(-44, -1, 0), keel = V(-38, -19, 0);
+    var tipL = V(-58, 7 + flap, 40), tipR = V(-58, 7 + flap, -40), inL = V(-50, 2, 5), inR = V(-50, 2, -5);
+    var faces = [[nose, tipR, inR], [nose, inR, keel], [nose, inL, keel], [nose, tipL, inL]];
+    faces.sort(function (a, b) { return (a[0].d + a[1].d + a[2].d) - (b[0].d + b[1].d + b[2].d); });
+    faces.forEach(function (f) {
+      var a = f[0].p, b = f[1].p, d = f[2].p;
+      var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      if (ny * se + nz * ce < 0) { nx = -nx; ny = -ny; nz = -nz; }          // رویی که دیده می‌شود
+      var lit = clamp01(0.12 + 0.95 * (-0.4 * nx + 0.8 * ny + 0.45 * nz) / len);
+      var col = [mix(150, 255, lit), mix(170, 255, lit), mix(208, 255, lit)].map(Math.round);
+      var pts = f.map(function (v) { return [v.x, v.y]; });
+      ppPoly(c, pts, 'rgb(' + col.join(',') + ')', 'rgba(52,70,125,.78)');
+    });
+    // نور خورشید روی تای میانی و لبهٔ بال
     c.lineCap = 'round';
+    c.strokeStyle = 'rgba(' + lamp + ',.95)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(tipR.x, tipR.y); c.lineTo(nose.x, nose.y); c.stroke();
     c.strokeStyle = '#ffffff'; c.lineWidth = 1.1;
-    c.beginPath(); c.moveTo(58, 0); c.lineTo(near[1][0], near[1][1]); c.moveTo(58, 0); c.lineTo(farW[1][0], farW[1][1]); c.stroke();
-    c.strokeStyle = 'rgba(60,80,115,.35)'; c.lineWidth = 0.7;
-    c.beginPath(); c.moveTo(58, 0); c.lineTo(near[2][0], near[2][1]); c.stroke();
+    c.beginPath(); c.moveTo(nose.x, nose.y); c.lineTo(tipL.x, tipL.y); c.stroke();
+    c.strokeStyle = 'rgba(70,90,140,.4)'; c.lineWidth = 0.7;
+    c.beginPath(); c.moveTo(nose.x, nose.y); c.lineTo(tail.x, tail.y); c.stroke();
   }
 
   /* ---------- ابرهای حجم‌دار: از کره‌های تودرتو ساخته و نورپردازی می‌شوند؛ یک‌بار ساخته، بعد فقط جابه‌جا می‌شوند ---------- */
@@ -1537,6 +1554,11 @@
         puffs.push([sx, Math.max(sr + 9, sy), sr]);
       }
     }
+    // پف‌های ریزِ نامنظم در بدنه تا خط‌خطی و یکنواخت نشود
+    for (i = 0; i < 22; i++) {
+      var br = h * (0.05 + r() * 0.07);
+      puffs.push([w * (0.2 + 0.6 * r()), base - h * 0.03 - r() * h * 0.2, br]);
+    }
     return ppBillow(w, h, puffs, seed, base, false);
   }
 
@@ -1590,6 +1612,26 @@
     night: { sky: ['#050a24', '#0e1b4a', '#22387a', '#43589c', '#7a78b4'], shade: [28, 40, 88], mid: [66, 86, 148], lit: [156, 178, 232], rim: [220, 232, 255], bounce: [86, 74, 140], sun: '190,208,255', haze: '130,130,200' }
   };
 
+  function ppDepth(img, air, mixAir, blur, wrap) {
+    var cv = ppCanvas(img.width, img.height), c = cv.getContext('2d');
+    var from = img, off = 0;
+    if (wrap) {      // پیش از تارکردن، دو طرفش ادامه داده می‌شود تا در محل تکرار درز نیفتد
+      from = ppCanvas(img.width + 40, img.height); off = -20;
+      var f = from.getContext('2d');
+      [-1, 0, 1].forEach(function (n) { f.drawImage(img, 20 + n * img.width, 0); });
+    }
+    c.filter = 'blur(' + blur + 'px)';
+    c.drawImage(from, off, 0);
+    c.filter = 'none';
+    if (mixAir) {
+      c.globalCompositeOperation = 'source-atop';
+      c.fillStyle = 'rgba(' + air + ',' + mixAir + ')';
+      c.fillRect(0, 0, cv.width, cv.height);
+    }
+    return cv;
+  }
+  var PP_AIR = { morning: '132,184,238', evening: '206,130,160', night: '42,58,116' };
+
   function ppClouds(light) {
     if (!ppMasks) ppMasks = {
       cum: [ppCumulus(3, 440, 260), ppCumulus(8, 440, 260), ppCumulus(21, 440, 260), ppCumulus(34, 440, 260)],
@@ -1600,6 +1642,12 @@
     if (!ppTinted[key]) {
       var tint = function (m) { return ppTint(m, PP_PAL[key]); };
       ppTinted[key] = { cum: ppMasks.cum.map(tint), wisp: ppMasks.wisp.map(tint), sea: ppMasks.sea.map(tint) };
+      var set = ppTinted[key], air = PP_AIR[key];
+      var deep = function (list, m, b) { return list.map(function (img) { return ppDepth(img, air, m, b); }); };
+      set.horizon = deep(set.cum, 0.68, 3.2);      // دورترین
+      set.far = deep(set.cum, 0.4, 1.4);
+      set.near = deep(set.cum, 0, 3.4);            // خیلی نزدیک: خارج از فوکوس
+      set.farSea = set.sea.map(function (img) { return ppDepth(img, air, 0.55, 2, true); });
     }
     return ppTinted[key];
   }
@@ -1611,13 +1659,13 @@
     c.globalAlpha = alpha;
     for (var i = 0; i < list.length; i++) {
       var q = list[i];
-      var x = (((q[0] - scroll * speed + 440) % span) + span) % span - 440;
+      var x = (((q[0] - scroll * speed + 600) % span) + span) % span - 600;
       if (x < 500 && x + q[2] > -20) c.drawImage(imgs[q[4]], x, q[1], q[2], q[3]);
     }
     c.restore();
   }
-  function ppSeaLayer(c, img, scroll, speed, y, h, alpha) {
-    var w = 960, x = -(((scroll * speed) % w) + w) % w - 12;
+  function ppSeaLayer(c, img, scroll, speed, y, h, alpha, size) {
+    var w = 960 * (size || 1), x = -(((scroll * speed) % w) + w) % w - 12;
     c.save();
     c.globalAlpha = alpha;
     for (; x < 500; x += w - 0.6) c.drawImage(img, x, y, w, h);
@@ -1625,10 +1673,10 @@
   }
 
   var PP_CIRRUS = [[10, 10, 300, 70, 0], [430, 46, 240, 50, 1]];
-  var PP_HORIZON = [[20, 130, 96, 57, 2], [150, 142, 70, 41, 0], [300, 126, 120, 71, 1], [470, 140, 84, 50, 3], [610, 132, 104, 61, 0]];
-  var PP_FAR = [[250, 74, 150, 89, 1], [560, 102, 128, 76, 3], [820, 66, 110, 65, 2]];
-  var PP_MID = [[300, -6, 215, 127, 0], [-64, 62, 190, 112, 2], [690, 48, 250, 148, 1], [1040, 10, 180, 106, 3]];
-  var PP_NEAR = [[470, 146, 360, 213, 3], [1120, -100, 330, 195, 1], [1700, 138, 400, 236, 0]];
+  var PP_HORIZON = [[10, 144, 54, 32, 2], [96, 164, 34, 20, 0], [190, 128, 72, 43, 1], [306, 162, 40, 24, 3], [384, 140, 60, 35, 0], [505, 168, 30, 18, 1], [590, 122, 66, 39, 2], [700, 154, 44, 26, 3]];
+  var PP_FAR = [[250, 94, 112, 66, 1], [470, 122, 88, 52, 3], [700, 80, 100, 59, 2], [940, 112, 76, 45, 0]];
+  var PP_MID = [[300, -10, 236, 139, 0], [-64, 58, 204, 121, 2], [690, 40, 268, 158, 1], [1040, 2, 190, 112, 3]];
+  var PP_NEAR = [[470, 158, 520, 307, 3], [1180, -186, 480, 284, 1], [1900, 150, 560, 331, 0]];
   var PP_FRONT = [[240, 150, 380, 100, 0], [900, 0, 330, 86, 1], [1500, 120, 450, 122, 1]];
 
   // ستارهٔ چهارپر برای برق‌ها
@@ -1680,7 +1728,7 @@
     s.pp = {
       c: c, k: cv.width / 480, scroll: 0, spd: s.rm ? 60 : 120,
       x: s.rm ? PP_HOME.x : -110, y: PP_HOME.y, ang: 0, sx: 1, sy: 1,
-      pitch: 0, om: 0, flex: 0, fall: false, vx: 0, trail: [], sparks: [], mist: [], vapor: null, vaporDone: false, emit: 0, ring: -1, ringX: 0, ringY: 0, from: null, crumple: 0, vy: 0
+      pitch: -0.2, om: 0, flex: 0, fall: false, vx: 0, cam: 0, trail: [], sparks: [], V: PP_V0 * 1.32, g: 0.12, X: 0, Y: 0, roll: 0, emit: 0, from: null, crumple: 0, vy: 0
     };
   }
 
@@ -1688,8 +1736,7 @@
     var p = s.pp, c = p.c, key = PP_PAL[light] ? light : 'morning', pal = PP_PAL[key], im = ppClouds(key), night = key === 'night', i, q;
     var el = s.el, intro = s.rm ? 0 : 1 - smooth(el / 2.4);
     var camY = intro * 30 + (s.rm ? 0 : Math.sin(el * 0.8) * 2.2), zoom = 1 + intro * 0.09;
-    function depth(d, fn) { c.save(); c.translate(0, camY * d); fn(); c.restore(); }
-    var calm = s.rm ? 1 : 1 - smooth((el - PP_HIT + 0.3) / 0.6) * (1 - smooth((el - PP_HIT - 2.6) / 0.9));
+    function depth(d, fn) { c.save(); c.translate(0, camY * Math.min(d, 1.25) + p.cam * d); fn(); c.restore(); }
 
     c.setTransform(p.k, 0, 0, p.k, 0, 0);
     c.imageSmoothingQuality = 'high';
@@ -1735,15 +1782,16 @@
 
     // از دور به نزدیک؛ هر چه نزدیک‌تر، بزرگ‌تر و سریع‌تر
     depth(0.2, function () { ppLayer(c, im.wisp, PP_CIRRUS, p.scroll, 0.05, 920, night ? 0.25 : 0.6); });
-    depth(0.35, function () { ppLayer(c, im.cum, PP_HORIZON, p.scroll, 0.08, 940, 0.55); });
+    depth(0.1, function () { ppLayer(c, im.horizon, PP_HORIZON, p.scroll, 0.025, 1120, 0.85); });
     // مه افق: ابرهای دور در رنگ آسمان حل می‌شوند
     var hz = c.createLinearGradient(0, 110, 0, 240);
     hz.addColorStop(0, 'rgba(' + pal.haze + ',0)'); hz.addColorStop(0.65, 'rgba(' + pal.haze + ',.42)'); hz.addColorStop(1, 'rgba(' + pal.haze + ',.2)');
     c.fillStyle = hz; c.fillRect(-30, 110, 540, 160);
-    depth(0.5, function () { ppSeaLayer(c, im.sea[0], p.scroll, 0.17, 168, 92, 0.7); });
-    depth(0.6, function () { ppLayer(c, im.cum, PP_FAR, p.scroll, 0.22, 1000, 0.8 * (0.35 + 0.65 * calm)); });
-    depth(0.9, function () { ppLayer(c, im.cum, PP_MID, p.scroll, 0.5, 1350, 0.98 * calm); });
-    depth(1.25, function () { ppSeaLayer(c, im.sea[1], p.scroll, 0.8, 188, 112, 1); });
+    depth(0.18, function () { ppSeaLayer(c, im.farSea[0], p.scroll + 500, 0.07, 166, 50, 0.9, 0.5); });
+    depth(0.32, function () { ppLayer(c, im.far, PP_FAR, p.scroll, 0.13, 1150, 0.95); });
+    depth(0.45, function () { ppSeaLayer(c, im.farSea[1], p.scroll, 0.22, 180, 68, 0.92, 0.74); });
+    depth(0.8, function () { ppLayer(c, im.cum, PP_MID, p.scroll, 0.55, 1400, 1); });
+    depth(1.15, function () { ppSeaLayer(c, im.sea[1], p.scroll, 0.95, 196, 116, 1); });
 
     // ردّ پرواز: نوار نرم و گرد جادویی
     if (p.trail.length > 1) {
@@ -1762,46 +1810,52 @@
       var k = q.age / q.life;
       ppStar(c, q.x, q.y, q.r * Math.sin(Math.PI * clamp01(k * 0.85 + 0.12)), q.col, 1 - k * k, q.age * 2.5);
     }
-    if (p.ring >= 0) {
-      var rk = p.ring / 0.55;
-      c.strokeStyle = 'rgba(255,255,255,' + ((1 - rk) * 0.85).toFixed(3) + ')';
-      c.lineWidth = 2.4 * (1 - rk) + 0.3;
-      c.beginPath(); c.arc(p.ringX, p.ringY, 14 + 42 * (1 - Math.pow(1 - rk, 3)), 0, 7); c.stroke();
-    }
-
     // خطوط سرعت هنگام جهش پایانی
-    var dashing = el > PP_HIT + 0.65 && el < PP_HIT + 1.35 && (s.mode === 'run' || s.mode === 'finish');
-    if ((s.mode === 'exit' || dashing) && !s.rm) {
-      var va = dashing ? Math.sin(Math.PI * (el - PP_HIT - 0.65) / 0.7) : smooth((s.t / PP_EXIT - 0.3) / 0.3);
+    if (s.mode === 'exit' && !s.rm) {
+      var va = smooth((s.t / PP_EXIT - 0.3) / 0.3);
       c.lineCap = 'round'; c.lineWidth = 1.4;
       for (i = 0; i < 7; i++) {
-        var lx = p.x - 70 - ((el * 260 + i * 53) % 90), ly = p.y - 26 + i * 8.5;
+        var lx = p.x - 50 - ((el * 260 + i * 53) % 90), ly = p.y - 18 + i * 6;
         c.strokeStyle = ppGrad(c, lx - 38, ly, lx, ly, ['rgba(255,255,255,0)', 'rgba(255,255,255,' + (va * 0.8).toFixed(3) + ')']);
         c.beginPath(); c.moveTo(lx - 38, ly); c.lineTo(lx, ly); c.stroke();
+      }
+    }
+
+    // رشته‌های هوا که از روی موشک رد می‌شوند
+    if (!s.rm && !p.fall) {
+      c.lineCap = 'round'; c.lineWidth = 0.9;
+      for (i = 0; i < 6; i++) {
+        var wx = p.x + 95 - ((el * (105 + i * 9) + i * 71) % 210), off = (i - 2.5) * 11 + Math.sin(i * 5.1) * 4;
+        c.beginPath();
+        for (q = 0; q <= 8; q++) {
+          var xx = wx - q * 4, near = Math.exp(-Math.pow((xx - p.x) / 34, 2));
+          var yy = p.y + off + (off < 0 ? -1 : 1) * near * 9 + Math.sin(xx * 0.05 + el * 3 + i) * 1.6;
+          c[q ? 'lineTo' : 'moveTo'](xx, yy);
+        }
+        c.strokeStyle = 'rgba(255,255,255,' + (0.26 * Math.max(0, 1 - Math.abs(wx - 16 - p.x) / 110)).toFixed(3) + ')';
+        c.stroke();
       }
     }
 
     c.ocsoLight = key;
     c.save();
     c.translate(p.x, p.y); c.rotate(p.ang);
-    ppGlow(c, 0, 0, 66, night ? '180,200,255' : '255,255,255', night ? 0.24 : 0.3);
-    c.scale(0.86 * p.sx, 0.86 * p.sy);
+    ppGlow(c, 0, 0, 46, night ? '180,200,255' : '255,255,255', night ? 0.24 : 0.3);
+    c.scale(0.6, 0.6);
     if (p.crumple > 0) ppBall(c, p.crumple);
     else {
-      c.shadowColor = 'rgba(25,45,110,.35)'; c.shadowBlur = 7 * p.k; c.shadowOffsetY = 5 * p.k;
-      ppPath(c, [[58, 0], [-60, -12], [-30, 22]]); c.fillStyle = '#dfe5f0'; c.fill();
+      c.shadowColor = 'rgba(25,45,110,.55)'; c.shadowBlur = 7 * p.k; c.shadowOffsetY = 5 * p.k;
+      ppPath(c, [[58, 0], [-55, -10], [-36, 17]]); c.fillStyle = '#dfe5f0'; c.fill();
       c.shadowColor = 'transparent';
-      ppPaper(c, s.rm ? 0 : p.flex);
+      ppPaper(c, p.flex, p.roll, pal.sun);
       // برق نوک موشک
       var gl = (el % 1.6) / 0.45;
       if (gl < 1 && !s.rm && el > 1.8) ppStar(c, 52, -2, 11 * Math.sin(Math.PI * gl), '#ffffff', 1, gl * 1.4);
     }
     c.restore();
 
-    ppDrawVapor(c, p, pal);
-
     depth(1.6, function () {
-      ppLayer(c, im.cum, PP_NEAR, p.scroll, 1.3, 2300, 0.97 * calm);
+      ppLayer(c, im.near, PP_NEAR, p.scroll, 1.9, 2500, 0.95);
       ppLayer(c, im.wisp, PP_FRONT, p.scroll, 2.2, 2000, night ? 0.35 : 0.55);
     });
 
@@ -1837,200 +1891,48 @@
     p.sparks.push({ x: x, y: y, vx: vx, vy: vy, r: r, age: 0, life: 0.55 + Math.random() * 0.55, col: cols[(Math.random() * cols.length) | 0] });
   }
 
-  /* ---------- فیزیک پرواز ---------- */
-  // زاویهٔ مسیر در حلقه: ورود و خروج نرم، تندترین خم در بالای حلقه (حلقهٔ اشکی‌شکل مثل پرواز واقعی)
-  function ppPhi(q) { return Math.PI * 2 * (q - Math.sin(Math.PI * 2 * q) / (Math.PI * 2) * 0.82); }
-  var ppPath_ = null;
-  // مسیر حلقه از انتگرال سرعت: هنگام اوج‌گیری کند و هنگام پایین‌آمدن تند (تبدیل سرعت به ارتفاع)
-  function ppLoopAt(q) {
-    if (q <= 0 || q >= 1) return [0, 0];
-    var N = 160, i;
-    if (!ppPath_) {
-      var X = [0], Y = [0], top = 0;
-      for (i = 1; i <= N; i++) {
-        var f = ppPhi((i - 0.5) / N), v = 1 - 0.42 * (1 - Math.cos(f)) / 2;
-        X.push(X[i - 1] + v * Math.cos(f)); Y.push(Y[i - 1] - v * Math.sin(f));
-      }
-      var dx = X[N], dy = Y[N];
-      for (i = 0; i <= N; i++) { X[i] -= dx * i / N; Y[i] -= dy * i / N; top = Math.min(top, Y[i]); }
-      var k = PP_LOOP_H / -top;
-      ppPath_ = X.map(function (x, j) { return [x * k, Y[j] * k]; });
-    }
-    var t = q * N, n = Math.floor(t), r = t - n;
-    return [mix(ppPath_[n][0], ppPath_[n + 1][0], r), mix(ppPath_[n][1], ppPath_[n + 1][1], r)];
-  }
-
-  // مسیر پایه (بدون حلقه): ورود فنری، نوسان هوا، شیرجهٔ کوتاه پیش از حلقه و آرام‌گرفتن بعد از آن
-  function ppBase(t) {
-    var a = Math.max(0, t - PP_IN), settle = smooth(a / 1.2);
-    var x = PP_HOME.x - 306 * Math.exp(-3.1 * a) * (Math.cos(2.1 * a) + 1.4 * Math.sin(2.1 * a))
-          + (Math.sin(t * 0.83) * 7 + Math.sin(t * 1.9 + 2) * 2) * settle;
-    var y = PP_HOME.y + 36 * Math.exp(-2.1 * a) * Math.cos(2.7 * a)
-          + (Math.sin(t * 2.05) * 4.6 + Math.sin(t * 4.3 + 1) * 1.2) * settle;
-    var d = (t - (PP_LOOP - 0.1)) / 0.22;
-    y += 9 * Math.exp(-d * d);                       // شیرجه برای گرفتن سرعت
-    var after = t - (PP_LOOP + PP_LOOP_DUR);
-    if (after > 0) y += 9 * Math.exp(-after * 2.6) * Math.sin(after * 6.5) * smooth(after / 0.12);
-    var d = t - PP_HIT;                              // عقب می‌رود، با جهش از ابر رد می‌شود و اگر کار طول کشید آرام برمی‌گردد
-    x += (-128 * smooth((d - 0.1) / 0.6) + 342 * Math.pow(smooth((d - 0.7) / 0.8), 1.15)) * (1 - smooth((d - 3.2) / 1.6));
-    return [x, y];
-  }
-
-  /* ---------- ابر بخارگونه: با رد شدن موشک شکافته، کشیده و پراکنده می‌شود ---------- */
-  var PP_VW = 456, PP_VH = 216, PP_CELL = 12, PP_VC = 190;   // PP_VC = مرکز ابر در بوم (سمت راست جا برای بخار کشیده‌شده)
-  function ppVapor(img) {
-    var src = ppCanvas(PP_VW, PP_VH), sc = src.getContext('2d');
-    sc.drawImage(img, 56, 26, 268, 164);
-    var cv = ppCanvas(PP_VW, PP_VH), c = cv.getContext('2d');
-    var gw = PP_VW / PP_CELL + 1, gh = PP_VH / PP_CELL + 1, n = ppNoise(77), N = PP_VW * PP_VH;
-    var tx = new Float32Array(N), ty = new Float32Array(N);
-    for (var y = 0; y < PP_VH; y++) for (var x = 0; x < PP_VW; x++) {
-      tx[y * PP_VW + x] = (n(x / 26, y / 11, 3) - 0.5) * 2;
-      ty[y * PP_VW + x] = (n(x / 19 + 30, y / 19, 3) - 0.5) * 2;
-    }
-    function field() { return new Float32Array(gw * gh); }
-    return {
-      cv: cv, c: c, src: sc.getImageData(0, 0, PP_VW, PP_VH).data, out: c.createImageData(PP_VW, PP_VH),
-      gw: gw, gh: gh, dx: field(), dy: field(), vx: field(), vy: field(), th: field(), to: field(), tx: tx, ty: ty,
-      x: 660, y: 120, last: null, inside: false, cargo: 0
-    };
-  }
-
-  // موشک از نقطهٔ a به b (در مختصات ابر) رفته است: بخار اطراف مسیر را با خود می‌کشد و از دو طرف کنار می‌زند
-  function ppStir(v, a, b, dt) {
-    var sx = b[0] - a[0], sy = b[1] - a[1], len2 = sx * sx + sy * sy || 1, rvx = sx / dt, rvy = sy / dt;
-    for (var j = 0; j < v.gh; j++) for (var i = 0; i < v.gw; i++) {
-      var k = j * v.gw + i, px = i * PP_CELL, py = j * PP_CELL;
-      var u = clamp01(((px - a[0]) * sx + (py - a[1]) * sy) / len2);
-      var ox = px - a[0] - sx * u, oy = py - a[1] - sy * u, d = Math.sqrt(ox * ox + oy * oy);
-      if (d > 52) continue;
-      var w = smooth(1 - d / 52), mixIn = Math.min(1, dt * 11) * w, side = oy < 0 ? -1 : 1;
-      v.vx[k] += (rvx * 0.62 - v.vx[k]) * mixIn;
-      v.vy[k] += (rvy * 0.5 - v.vy[k]) * mixIn + side * w * Math.min(1, d / 10) * 620 * dt;
-      v.to[k] = Math.max(v.to[k], smooth(1 - d / 34) * 0.78);
-    }
-  }
-
-  function ppVaporStep(v, dt) {
-    var damp = Math.exp(-dt * 2.3), open = 1 - Math.exp(-dt * 2.6);
-    for (var k = 0; k < v.dx.length; k++) {
-      v.dx[k] = Math.max(-130, Math.min(130, v.dx[k] + v.vx[k] * dt));
-      v.dy[k] = Math.max(-60, Math.min(60, v.dy[k] + v.vy[k] * dt));
-      v.vx[k] *= damp; v.vy[k] *= damp;
-      v.th[k] += (v.to[k] - v.th[k]) * open;       // تونل با کمی تأخیر باز می‌شود تا موشک اول در ابر گم شود
-    }
-  }
-
-  // هر پیکسل را از جای قبلی‌اش برمی‌داریم (جابه‌جایی + آشفتگی ریز برای رشته‌رشته شدن)
-  function ppVaporPaint(v) {
-    var S = v.src, O = v.out.data, W = PP_VW, H = PP_VH, gw = v.gw, x, y;
-    for (y = 0; y < H; y++) {
-      var gy = y / PP_CELL, j = gy | 0, fy = gy - j;
-      for (x = 0; x < W; x++) {
-        var gx = x / PP_CELL, i = gx | 0, fx = gx - i, k = j * gw + i, o = (y * W + x) * 4, p = y * W + x;
-        var w0 = (1 - fx) * (1 - fy), w1 = fx * (1 - fy), w2 = (1 - fx) * fy, w3 = fx * fy;
-        var dx = v.dx[k] * w0 + v.dx[k + 1] * w1 + v.dx[k + gw] * w2 + v.dx[k + gw + 1] * w3;
-        var dy = v.dy[k] * w0 + v.dy[k + 1] * w1 + v.dy[k + gw] * w2 + v.dy[k + gw + 1] * w3;
-        var th = v.th[k] * w0 + v.th[k + 1] * w1 + v.th[k + gw] * w2 + v.th[k + gw + 1] * w3;
-        var turb = Math.min(22, (Math.abs(dx) + Math.abs(dy)) * 0.42);
-        var X = x - dx + v.tx[p] * turb, Y = y - dy + v.ty[p] * turb;
-        if (X < 0 || Y < 0 || X >= W - 1 || Y >= H - 1) { O[o + 3] = 0; continue; }
-        var xi = X | 0, yi = Y | 0, ax = X - xi, ay = Y - yi, q = (yi * W + xi) * 4;
-        var a = (1 - ax) * (1 - ay), b = ax * (1 - ay), c = (1 - ax) * ay, d = ax * ay, r = q + W * 4;
-        var al = S[q + 3] * a + S[q + 7] * b + S[r + 3] * c + S[r + 7] * d;
-        if (al < 1) { O[o + 3] = 0; continue; }
-        var best = S[q + 3] ? q : (S[q + 7] ? q + 4 : (S[r + 3] ? r : r + 4));
-        O[o] = S[best]; O[o + 1] = S[best + 1]; O[o + 2] = S[best + 2];
-        O[o + 3] = al * (1 - th * (0.82 + 0.3 * v.ty[p])) * (1 - Math.min(0.45, turb / 55));
-      }
-    }
-    v.c.putImageData(v.out, 0, 0);
-  }
-
-  function ppMist(p, x, y, vx, vy, r, life) { p.mist.push({ x: x, y: y, vx: vx, vy: vy, r: r, age: 0, life: life }); }
-
-  function ppPunch(s, dt) {
-    var p = s.pp, i, q;
-    for (i = p.mist.length - 1; i >= 0; i--) {
-      q = p.mist[i];
-      q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt;
-      q.vx += (-70 - q.vx) * (1 - Math.exp(-dt * 2.4)); q.vy *= Math.exp(-dt * 2); q.r += 17 * dt;
-      if (q.age > q.life) p.mist.splice(i, 1);
-    }
-    if (s.rm || s.el < PP_HIT) return;
-    if (!p.vapor) {
-      if (p.vaporDone) return;
-      p.vapor = ppVapor(ppClouds(s.root.dataset.light || 'morning').cum[0]);
-    }
-    var v = p.vapor;
-    // ابر از راست می‌رسد، وسط کادر می‌ماند تا عبور دیده شود و بعد رد می‌شود
-    var t = s.el - PP_HIT;
-    v.x = 240 + 420 * Math.pow(1 - clamp01(t / 0.85), 2.2) - Math.max(0, t - 0.85) * 14 - Math.pow(Math.max(0, t - 2.3), 2) * 160;
-    if (v.x < -320) { p.vapor = null; p.vaporDone = true; return; }
-    var lx = p.x - (v.x - PP_VC), ly = p.y - (v.y - PP_VH / 2);
-    var hit = t > 0.65 && t < 2.2 && lx > 40 && lx < 440 && ly > 30 && ly < 190 && !p.fall;
-    if (hit && v.last) ppStir(v, v.last, [lx, ly], dt);
-    v.last = [lx, ly];
-    var nose = lx + 30, deep = hit && nose > 78 && nose < 305;
-    if (deep && !v.inside) {                       // لحظهٔ برخورد: تکه‌های بخار به عقب و اطراف می‌پاشند
-      for (i = 0; i < 14; i++) {
-        var side = i % 2 ? 1 : -1;
-        ppMist(p, p.x + 34 + Math.random() * 16, p.y + side * Math.random() * 16, -200 - Math.random() * 110, side * (20 + Math.random() * 80), 6 + Math.random() * 9, 0.45 + Math.random() * 0.4);
-      }
-    }
-    if (!deep && v.inside && lx > PP_VC) v.cargo = 0.55;     // بیرون آمد: بخار را دنبال خود می‌کشد
-    v.inside = deep;
-    if (v.cargo > 0) {
-      var f = v.cargo / 0.55;
-      v.cargo -= dt;
-      for (i = 0; i < 3; i++) if (Math.random() < f * dt * 42) {
-        ppMist(p, p.x - 34 - Math.random() * 30, p.y + (Math.random() - 0.5) * 30, -60 + Math.random() * 120 * f, (Math.random() - 0.5) * 34, 5 + Math.random() * 10 * f, 0.6 + Math.random() * 0.7);
-      }
-    }
-    ppVaporStep(v, dt);
-    ppVaporPaint(v);
-  }
-
-  function ppDrawVapor(c, p, pal) {
-    var v = p.vapor, i, q;
-    if (v) c.drawImage(v.cv, v.x - PP_VC, v.y - PP_VH / 2);
-    var rgb = pal.lit[0] + ',' + pal.lit[1] + ',' + pal.lit[2];
-    for (i = 0; i < p.mist.length; i++) {
-      q = p.mist[i];
-      var k = q.age / q.life;
-      ppGlow(c, q.x, q.y, q.r, rgb, (0.78 * (1 - k) * smooth(k * 6 + 0.2)).toFixed(3));
-    }
-  }
-
-  // دماغهٔ موشک با اینرسی دنبال جهت حرکت می‌رود؛ بال‌ها زیر فشار خم می‌شوند
-  function ppAttitude(p, target, load, el, dt) {
+  /* ---------- فیزیک پرواز: معادلات واقعی سُرخوردن ----------
+     سرعت V و زاویهٔ مسیر g: پایین‌آمدن سرعت می‌دهد، سرعت بیشتر برآی بیشتر می‌سازد، دماغه بالا می‌رود،
+     موشک کند می‌شود و دوباره پایین می‌آید. دوربین با سرعت تعادل همراهش حرکت می‌کند. */
+  var PP_G = 250, PP_V0 = 112, PP_LD = 6.5;
+  function ppGlide(p, el, dt, exiting) {
     var left = dt;
     while (left > 0) {
+      var h = Math.min(left, 0.008), t = el - left, q = (p.V / PP_V0) * (p.V / PP_V0);
+      left -= h;
+      if (t < PP_IN) continue;
+      // وزش‌های نرم باد و دو تلنگر هوای بالارونده
+      var gust = Math.sin(t * 2.7) * 0.12 + Math.sin(t * 4.9 + 1.3) * 0.07;
+      var lift = 0.55 * Math.exp(-Math.pow((t - 2.2) / 0.22, 2)) + 0.3 * Math.exp(-Math.pow((t - 4.6) / 0.3, 2));
+      p.V += (-PP_G * Math.sin(p.g) - PP_G / PP_LD * (q - 1) + (exiting ? 430 : gust * 40)) * h;
+      p.V = Math.max(60, Math.min(520, p.V));
+      if (exiting) p.g += (0.17 - p.g) * (1 - Math.exp(-h * 2.6));
+      else p.g += PP_G / p.V * (q - Math.cos(p.g) + lift + gust * 0.4) * h;
+      p.g = Math.max(-0.6, Math.min(0.6, p.g));
+      var follow = exiting ? 0 : 1.15;                                   // دوربین آرام دنبالش می‌کند
+      p.X += (p.V * Math.cos(p.g) - PP_V0 - follow * p.X) * h;
+      p.Y += (-p.V * Math.sin(p.g) - follow * p.Y) * h;
+    }
+  }
+
+  function ppFlight(p, el, dt, rm, exiting) {
+    if (rm) { p.x = PP_HOME.x; p.y = PP_HOME.y; p.ang = 0; p.roll = 0; p.flex = 0; return; }
+    ppGlide(p, el, dt, exiting);
+    var a = Math.max(0, el - PP_IN);
+    p.x = PP_HOME.x + p.X - 300 * Math.exp(-2.5 * a) * (Math.cos(1.4 * a) + 1.5 * Math.sin(1.4 * a));
+    p.y = PP_HOME.y + p.Y + 18 * Math.exp(-1.8 * a);
+    // دماغه با کمی لَختی دنبال مسیر می‌رود؛ زاویهٔ حمله هنگام کندشدن بیشتر است
+    var target = -p.g - Math.max(-0.1, Math.min(0.16, (PP_V0 - p.V) / PP_V0 * 0.22)), left = dt;
+    while (left > 0) {
       var h = Math.min(left, 0.012);
-      p.om += ((target - p.pitch) * 130 - p.om * 16) * h;
+      p.om += ((target - p.pitch) * 90 - p.om * 12) * h;
       p.pitch += p.om * h;
       left -= h;
     }
-    var bend = Math.max(-4, Math.min(6, load)) + Math.sin(el * 27) * 0.45 + Math.sin(el * 17 + 1) * 0.3;
-    p.flex += (bend - p.flex) * (1 - Math.exp(-dt * 18));
-  }
-
-  // جای موشک هنگام ورود، پرواز و چرخش
-  function ppFlight(p, el, dt, rm) {
-    if (rm) { p.x = PP_HOME.x; p.y = PP_HOME.y; p.ang = 0; p.sx = p.sy = 1; p.flex = 0; return; }
-    var h = 0.016, now = ppBase(el), prev = ppBase(el - h), next = ppBase(el + h);
-    var vx = (next[0] - prev[0]) / (2 * h), vy = (next[1] - prev[1]) / (2 * h);
-    var ay = (next[1] - 2 * now[1] + prev[1]) / (h * h);
-    var target = Math.atan2(vy, 130 + Math.max(0, vx) * 0.3);
-    if (el <= PP_IN + h) { p.pitch = -0.28; p.om = 0; target = -0.28; }
-    var q = clamp01((el - PP_LOOP) / PP_LOOP_DUR), loop = ppLoopAt(q), phi = q > 0 && q < 1 ? ppPhi(q) : 0;
-    ppAttitude(p, target, -ay * 0.014 + Math.sin(Math.PI * q) * 5, el, dt);
-    p.x = now[0] + loop[0];
-    p.y = now[1] + loop[1];
-    p.ang = p.pitch - phi;
-    // غلت ملایم دور محور بدنه، و دیده‌شدن سطح بال‌ها در حلقه
-    p.sy = 1 - 0.07 * (0.5 + 0.5 * Math.sin(el * 1.7)) + Math.sin(Math.PI * q) * 0.08;
-    p.sx = 1;
+    p.ang = p.pitch + Math.sin(el * 5.7) * 0.012;
+    p.roll = Math.sin(el * 1.55 + 0.4) * 0.3 + Math.sin(el * 3.4) * 0.09;
+    var bend = (p.V / PP_V0 - 1) * 9 + Math.sin(el * 19) * 0.35;
+    p.flex += (bend - p.flex) * (1 - Math.exp(-dt * 12));
   }
 
   function planeFrame(now) {
@@ -2044,45 +1946,25 @@
     var was = s.el;
     s.el += dt;
     var p = s.pp, el = s.el, i, u, m = s.mode, q;
-    var flying = false, looping = false;
+    var flying = false;
 
     if (m === 'run' || m === 'finish') {
-      p.spd += ((s.rm ? 60 : (el > PP_HIT + 0.6 && el < PP_HIT + 1.6 ? 300 : 190)) - p.spd) * (1 - Math.exp(-dt * 1.4));
-      ppFlight(p, el, dt, s.rm);
+      p.spd += ((s.rm ? 60 : 190) - p.spd) * (1 - Math.exp(-dt * 1.4));
+      ppFlight(p, el, dt, s.rm, false);
       flying = el > PP_IN;
-      looping = el > PP_LOOP && el < PP_LOOP + PP_LOOP_DUR;
-      var done = PP_LOOP + PP_LOOP_DUR;
-      if (!s.rm && was < done && el >= done) {
-        p.ring = 0; p.ringX = p.x; p.ringY = p.y;
-        for (i = 0; i < 18; i++) {
-          var an = i / 18 * Math.PI * 2, sp = 55 + Math.random() * 55;
-          ppSpark(p, p.x, p.y, Math.cos(an) * sp, Math.sin(an) * sp, 3 + Math.random() * 4);
-        }
-      }
       if (m === 'finish' && el >= PP_GATE) {
         s.mode = 'exit'; s.t = 0; s.sh0 = s.shown;
-        p.from = { x: p.x, y: p.y };
-        p.pitch = Math.atan2(Math.sin(p.ang), Math.cos(p.ang)); p.om = 0;
         stageSetText('در حال نهایی‌سازی…');
       }
     } else if (m === 'exit') {
-      // کمی عقب می‌رود، شتاب می‌گیرد و از سمت راست کادر خارج می‌شود
+      // باد بالارونده سرعتش می‌دهد و از سمت راست کادر بیرون سُر می‌خورد
       s.t += dt;
       u = clamp01(s.t / PP_EXIT);
-      var exitAt = function (v) {
-        var pull = Math.pow(Math.sin(Math.PI * clamp01(v / 0.46)), 2), go = Math.pow(clamp01((v - 0.2) / 0.8), 2.3);
-        // اول کمی شیرجه و عقب‌نشینی، بعد اوج‌گیری با شتاب
-        return [mix(p.from.x, 620, go) - pull * 18, p.from.y + pull * 11 - 52 * Math.pow(go, 1.25)];
-      };
-      var pa = exitAt(u - 0.01), pb = exitAt(u + 0.01), pn = exitAt(u);
-      var evx = (pb[0] - pa[0]) / (0.02 * PP_EXIT), evy = (pb[1] - pa[1]) / (0.02 * PP_EXIT);
-      ppAttitude(p, Math.atan2(evy, 150 + Math.max(0, evx) * 0.45), Math.sin(Math.PI * u) * 4, el, dt);
-      p.x = pn[0]; p.y = pn[1]; p.ang = p.pitch;
-      var fast = smooth((u - 0.4) / 0.4);
-      p.sx = 1 + fast * 0.1; p.sy = 1 - fast * 0.08;
+      ppFlight(p, el, dt, s.rm, true);
+      if (s.rm) p.x = mix(PP_HOME.x, 620, smooth(u));
       p.spd += (360 - p.spd) * (1 - Math.exp(-dt * 3));
       flying = p.x < 550;
-      if (s.t >= PP_EXIT + 0.2) {
+      if (s.t >= PP_EXIT + 0.2 && (p.x > 545 || s.t > PP_EXIT + 1)) {
         s.parked = true; s.shown = 100;
         ppEnd(s, true);
       }
@@ -2107,6 +1989,8 @@
     }
 
     // ---------- جلوه‌ها ----------
+    var camTo = s.rm || p.fall ? 0 : Math.max(-22, Math.min(26, (PP_HOME.y - p.y) * 0.4));
+    p.cam += (camTo - p.cam) * (1 - Math.exp(-dt * 2.6));
     p.scroll += p.spd * dt * (s.rm ? 0.25 : 1);
     for (i = p.trail.length - 1; i >= 0; i--) {
       var tr = p.trail[i];
@@ -2119,19 +2003,16 @@
       q.vx *= Math.exp(-dt * 2.5); q.vy = q.vy * Math.exp(-dt * 2.5) + 22 * dt;
       if (q.age > q.life) p.sparks.splice(i, 1);
     }
-    if (p.ring >= 0) { p.ring += dt; p.ringX -= p.spd * dt * 0.5; if (p.ring > 0.55) p.ring = -1; }
-    if (flying && !s.rm) {
-      var tx = p.x - Math.cos(p.ang) * 36, ty = p.y - Math.sin(p.ang) * 36;
+        if (flying && !s.rm) {
+      var tx = p.x - Math.cos(p.ang) * 25, ty = p.y - Math.sin(p.ang) * 25;
       var last = p.trail[p.trail.length - 1];
-      if (!last || Math.hypot(tx - last.x, ty - last.y) > 2.5) p.trail.push({ x: tx, y: ty, age: 0 });
-      p.emit += dt * (looping ? 55 : (m === 'exit' ? 40 : 14));
+      if (!last || (tx > last.x && Math.hypot(tx - last.x, ty - last.y) > 2.5)) p.trail.push({ x: tx, y: ty, age: 0 });
+      p.emit += dt * (m === 'exit' ? 18 : 4);
       while (p.emit >= 1) {
         p.emit -= 1;
-        ppSpark(p, tx + (Math.random() - 0.5) * 10, ty + (Math.random() - 0.5) * 10, (Math.random() - 0.6) * 40, (Math.random() - 0.5) * 36, 1.8 + Math.random() * (looping ? 4.2 : 2.6));
+        ppSpark(p, tx + (Math.random() - 0.5) * 10, ty + (Math.random() - 0.5) * 10, (Math.random() - 0.6) * 40, (Math.random() - 0.5) * 36, 1.4 + Math.random() * 2);
       }
     }
-
-    ppPunch(s, dt);
 
     // ---------- نوار پیشرفت (هم‌رفتار با صحنهٔ کامیون) ----------
     if (s.mode === 'exit') {
@@ -2164,6 +2045,7 @@
     stageKill();
     var rm = reducedMotion();
     var kind = sceneOfDay();
+    sceneShown();
     var root = document.createElement('div');
     root.className = 'ocso-stage';
     root.setAttribute('role', 'status');
