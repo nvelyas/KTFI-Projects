@@ -1,11 +1,11 @@
 // ==UserScript==
 // @bound-url    http://45.132.172.161:3006/#/wm/asn/1405002333/show
-// @name         تکثیر ردیف هر کالا به‌عنوان جایزه 
-// @version      1.5.2
+// @name         تکثیر ردیف هر کالا به عنوان جایزه
+// @version      1.5.4
 // @author       KTFI
 // @namespace    http://tampermonkey.net/
 // @description  روی هر ردیف عادی در جدول «اقلام ورود به انبار» یک دکمهٔ آیکونی «جایزه» اضافه می‌کند (بدون تغییر ارتفاع ردیف)؛ هنگام کلیک تعداد را در پنجره‌ای داخل سایت می‌پرسد و ردیف جایزه را می‌سازد. ردیف‌های جایزه دکمه ندارند.
-// @changelog    نسخهٔ چهاردهم: توضیح پنجره در یک خط و بازگشت ظاهر دکمه به حالت قبل.
+// @changelog    نسخهٔ شانزدهم: رنگ دکمه هنگام قرار گرفتن موس کمی پررنگ‌تر شد.
 // @match        http://45.132.172.161:3006/*
 // @grant        none
 // @run-at       document-start
@@ -25,7 +25,7 @@
     s.textContent = [
       'td:has(> .asn-dup-btn){position:relative}',
       '.asn-dup-btn{position:absolute;left:10px;top:0;bottom:0;margin:auto 0;display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid rgba(0,0,0,.08);border-radius:50%;background:#fff;color:#2e7d32;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer;box-sizing:border-box;transition:background-color .15s,color .15s,box-shadow .15s}',
-      '.asn-dup-btn:hover,.asn-dup-btn:focus-visible{background:#2e7d32;border-color:#2e7d32;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.28);outline:none}',
+      '.asn-dup-btn:hover,.asn-dup-btn:focus-visible{background:#dcefdd;outline:none}',
       '.asn-dup-btn svg{width:14px;height:14px;pointer-events:none;transition:opacity .25s,transform .25s}',
       '.asn-dup-btn::after{content:"";position:absolute;inset:4px;border:2px solid rgba(46,125,50,.2);border-top-color:#2e7d32;border-radius:50%;opacity:0;transform:scale(.5);pointer-events:none;transition:opacity .25s,transform .25s}',
       '.asn-dup-btn.is-loading,.asn-dup-btn.is-loading:hover{background:#fff;border-color:rgba(0,0,0,.08);color:#2e7d32;cursor:wait}',
